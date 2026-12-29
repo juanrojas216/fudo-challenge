@@ -21,6 +21,17 @@ module Errors
     def code = "not_found"
   end
 
+  class MethodNotAllowed < Base
+    def initialize(allowed_methods)
+      super("Method not allowed")
+      @allowed_methods = allowed_methods
+    end
+
+    def status = 405
+    def code = "method_not_allowed"
+    def headers = { "allow" => @allowed_methods.join(", ") }
+  end
+
   class Validation < Base
     def status = 422
     def code = "validation_error"

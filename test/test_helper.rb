@@ -12,6 +12,7 @@ ENV["JWT_SECRET"] = "test-secret-" * 6
 ENV["DATABASE_URL"] = "sqlite://#{database_dir}/test.sqlite3"
 
 require "json"
+require "logger"
 require "minitest/autorun"
 require "rack/builder"
 require "rack/test"
@@ -22,6 +23,7 @@ Sequel::Migrator.run(DB, File.expand_path("../db/migrations", __dir__))
 
 require_relative "../app/models/job"
 require_relative "../app/models/product"
+require_relative "../app/worker"
 
 Minitest.after_run do
   DB.disconnect
@@ -34,6 +36,8 @@ class DatabaseTest < Minitest::Test
     Product.dataset.delete
   end
 end
+
+FixedClock = Struct.new(:now)
 
 class IntegrationTest < DatabaseTest
   include Rack::Test::Methods

@@ -1,8 +1,12 @@
 # frozen_string_literal: true
 
+require "securerandom"
 require_relative "../../config/database"
+require_relative "product"
 
 class Job < Sequel::Model
+  DELAY = 5
+
   unrestrict_primary_key
 
   dataset_module do
@@ -11,7 +15,18 @@ class Job < Sequel::Model
     end
   end
 
+  def self.schedule(product_name)
+    create(id: SecureRandom.uuid, product_name:, run_at: Time.now + DELAY)
+  end
+
   def status
     product_id ? "completed" : "pending"
+  end
+
+  def complete
+    db.transaction(mode: :immediate) do
+      refresh
+      update(product_id: Product.create(name: product_name).id) unless product_id
+    end
   end
 end

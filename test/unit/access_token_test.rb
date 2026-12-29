@@ -17,7 +17,7 @@ class AccessTokenTest < Minitest::Test
   private
 
   def issued_ago(seconds)
-    clock = Struct.new(:now).new(Time.now - seconds)
+    clock = FixedClock.new(Time.now - seconds)
     access_token = AccessToken.new(secret: SECRET, clock:)
     access_token.verify!(access_token.issue("admin"))
   end
