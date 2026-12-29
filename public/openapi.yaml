@@ -1,0 +1,305 @@
+openapi: 3.1.0
+info:
+  title: Products API
+  version: 1.0.0
+  description: |
+    JSON API with asynchronous product creation.
+    Responses are compressed when the request includes `Accept-Encoding: gzip`.
+servers:
+  - url: http://localhost:9292
+security:
+  - bearerAuth: []
+tags:
+  - name: Authentication
+  - name: Products
+  - name: Jobs
+  - name: Files
+
+paths:
+  /login:
+    post:
+      operationId: login
+      summary: Get an access token
+      tags: [Authentication]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "200":
+          description: Access token, valid for one hour
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessToken"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /products:
+    get:
+      operationId: listProducts
+      summary: List the available products
+      tags: [Products]
+      responses:
+        "200":
+          description: Products that have already been created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [products]
+                properties:
+                  products:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Product"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createProduct
+      summary: Request the creation of a product
+      description: |
+        The product is created asynchronously and becomes available about five seconds later.
+        Poll the URL in the `Location` header to know when it is ready.
+      tags: [Products]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewProduct"
+      responses:
+        "202":
+          description: Creation accepted, but the product does not exist yet
+          headers:
+            Location:
+              description: Path of the job that tracks the creation
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      summary: Get a product
+      tags: [Products]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /jobs/{id}:
+    get:
+      operationId: getJob
+      summary: Get the status of a product creation
+      tags: [Jobs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /openapi.yaml:
+    get:
+      operationId: getSpecification
+      summary: This specification, never cached
+      tags: [Files]
+      security: []
+      responses:
+        "200":
+          description: OpenAPI document
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            text/yaml:
+              schema:
+                type: string
+
+  /AUTHORS:
+    get:
+      operationId: getAuthors
+      summary: Project author, cached for 24 hours
+      tags: [Files]
+      security: []
+      responses:
+        "200":
+          description: Author name
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: public, max-age=86400
+          content:
+            text/plain:
+              schema:
+                type: string
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Credentials:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+
+    AccessToken:
+      type: object
+      required: [access_token, token_type, expires_in]
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          const: Bearer
+        expires_in:
+          type: integer
+          description: Lifetime in seconds
+          examples: [3600]
+
+    NewProduct:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Surrounding whitespace is removed
+          examples: [Coffee]
+
+    Product:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          examples: [1]
+        name:
+          type: string
+          examples: [Coffee]
+
+    Job:
+      type: object
+      required: [id, status, product_id]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, completed]
+        product_id:
+          type: [integer, "null"]
+          description: Null until the job is completed
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - bad_request
+                - unauthorized
+                - not_found
+                - method_not_allowed
+                - validation_error
+                - internal_error
+            message:
+              type: string
+
+  responses:
+    BadRequest:
+      description: The request body is not valid JSON
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Missing or invalid credentials
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            const: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: The resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationError:
+      description: The JSON is valid but its data is not
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
