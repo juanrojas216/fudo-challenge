@@ -1,0 +1,5 @@
+.git
+.env
+*.pdf
+data
+*.sqlite3*

@@ -1,0 +1,19 @@
+services:
+  api:
+    build:
+      context: .
+      target: runtime
+    env_file: .env
+    ports:
+      - "9292:9292"
+    volumes:
+      - data:/app/data
+
+  test:
+    build:
+      context: .
+      target: development
+    profiles: [test]
+
+volumes:
+  data:
