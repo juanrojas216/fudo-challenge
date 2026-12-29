@@ -6,6 +6,9 @@ require "tmpdir"
 database_dir = Dir.mktmpdir
 
 ENV["APP_ENV"] = "test"
+ENV["API_USERNAME"] = "admin"
+ENV["API_PASSWORD"] = "correct-password"
+ENV["JWT_SECRET"] = "test-secret-" * 6
 ENV["DATABASE_URL"] = "sqlite://#{database_dir}/test.sqlite3"
 
 require "json"
@@ -38,6 +41,20 @@ class IntegrationTest < DatabaseTest
   APP = Rack::Builder.parse_file(File.expand_path("../config.ru", __dir__))
 
   def app = APP
+
+  def post_json(path, body)
+    post path, JSON.generate(body), "CONTENT_TYPE" => "application/json"
+  end
+
+  def authenticate
+    header "Authorization", "Bearer #{AccessToken.new(secret: ENV.fetch('JWT_SECRET')).issue('admin')}"
+  end
+
+  def assert_error(status, code)
+    assert_equal status, last_response.status
+    assert_equal "application/json", last_response.media_type
+    assert_equal code, json_response.dig(:error, :code)
+  end
 
   def json_response = JSON.parse(last_response.body, symbolize_names: true)
 end

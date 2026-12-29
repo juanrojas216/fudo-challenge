@@ -2,6 +2,7 @@
 
 source "https://rubygems.org"
 
+gem "jwt"
 gem "puma"
 gem "rack"
 gem "sequel"
