@@ -31,12 +31,15 @@ In another terminal, register, log in and request a product (requires [jq](https
 
 ```sh
 curl localhost:9292/register \
+  -H "Content-Type: application/json" \
   -d '{"username": "juan", "password": "change-me"}'
 
 TOKEN=$(curl -s localhost:9292/login \
+  -H "Content-Type: application/json" \
   -d '{"username": "juan", "password": "change-me"}' | jq -r .access_token)
 
 curl -i localhost:9292/products \
+  -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"name": "Coffee"}'
 ```

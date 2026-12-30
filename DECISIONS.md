@@ -62,7 +62,19 @@ What was written by hand, and why:
 
 In-memory storage was allowed, but it would lose products and pending jobs on every restart. SQLite avoids that without running another service. It uses write-ahead logging, so the API can read while the worker writes.
 
+Waiting for a lock must not block other Ruby threads. Sequel's default timeout does: under sustained load, a request waiting for the worker's lock also stopped the worker from releasing it, which caused pauses of up to 10 seconds and some `500` responses. `config/database.rb` uses a wait that lets other threads run. The same load test (10 connections for 20 seconds) then completed 22,199 requests without errors, and every job created exactly one product.
+
 **Cost:** one writer at a time, and a single machine.
+
+**Sequel over Active Record:** both escape values and support migrations. Active Record works without Rails, but it brings more than three small tables need.
+
+## Tokens: JWT
+
+Any process can verify a JWT with the secret alone, without a query or a sessions table. An opaque token stored in the database was also a good option: it is simpler and can be revoked at once, but every request would need a query.
+
+**Cost:** a stolen token works until it expires.
+
+**Revisit if** users need to log out or sessions must be closed remotely.
 
 ## Caching
 
