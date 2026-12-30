@@ -24,7 +24,7 @@ docker compose up --build                               # run the API, requires 
 
 ## Conventions
 
-- Code, comments and documentation are in English. `fudo.md`, `tcp.md` and `http.md` are in Spanish, as the challenge requires.
+- Code, comments, `README.md` and `public/openapi.yaml` are in English. `DECISIONS.md`, `fudo.md`, `tcp.md` and `http.md` are in Spanish.
 - Prefer what Rack includes, then a maintained gem, then own code.
 - No versions in `Gemfile`. Commit `Gemfile.lock`.
 - No global variables, and no comments that repeat the code.

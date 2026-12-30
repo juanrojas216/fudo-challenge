@@ -75,7 +75,7 @@ CommonLogger → Deflater → ErrorHandler → Static → Authentication → Jso
 
 Passwords are hashed with bcrypt. Products are shared by all users, but only the user who requested a product can see its job.
 
-See [`DECISIONS.md`](DECISIONS.md) for the reasons behind the design, a framework comparison and a scaling plan.
+See [`DECISIONS.md`](DECISIONS.md) for the reasons behind the design, a framework comparison and a scaling plan (in Spanish).
 
 ## Development
 
