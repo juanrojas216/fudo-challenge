@@ -7,7 +7,8 @@ class WorkerTest < DatabaseTest
     super
     @user = create_user
     @log = StringIO.new
-    @worker = Worker.new(logger: Logger.new(@log), clock: FixedClock.new(Time.now + Job::DELAY + 1), interval: 0.01)
+    clock = FixedClock.new(Time.now + Job::DELAY_IN_SECONDS + 1)
+    @worker = Worker.new(logger: Logger.new(@log), clock:, interval: 0.01)
   end
 
   def test_running_twice_creates_the_product_once

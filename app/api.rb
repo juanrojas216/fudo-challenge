@@ -40,7 +40,7 @@ class Api < Sinatra::Base
     JSON.generate(
       access_token: @access_token.issue(user.id),
       token_type: "Bearer",
-      expires_in: AccessToken::LIFETIME
+      expires_in: AccessToken::LIFETIME_IN_SECONDS
     )
   end
 

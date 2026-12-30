@@ -5,7 +5,7 @@ require_relative "../errors"
 
 class AccessToken
   ALGORITHM = "HS256"
-  LIFETIME = 3_600
+  LIFETIME_IN_SECONDS = 3_600
   MINIMUM_SECRET_BYTES = 32
 
   def initialize(secret:, clock: Time)
@@ -16,7 +16,7 @@ class AccessToken
   end
 
   def issue(user_id)
-    JWT.encode({ sub: user_id.to_s, exp: @clock.now.to_i + LIFETIME }, @secret, ALGORITHM)
+    JWT.encode({ sub: user_id.to_s, exp: @clock.now.to_i + LIFETIME_IN_SECONDS }, @secret, ALGORITHM)
   end
 
   def verify!(token)

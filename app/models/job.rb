@@ -6,7 +6,7 @@ require_relative "product"
 require_relative "user"
 
 class Job < Sequel::Model
-  DELAY = 5
+  DELAY_IN_SECONDS = 5
 
   unrestrict_primary_key
 
@@ -17,7 +17,7 @@ class Job < Sequel::Model
   end
 
   def self.schedule(product_name, user_id:)
-    create(id: SecureRandom.uuid, user_id:, product_name:, run_at: Time.now + DELAY)
+    create(id: SecureRandom.uuid, user_id:, product_name:, run_at: Time.now + DELAY_IN_SECONDS)
   end
 
   def status
