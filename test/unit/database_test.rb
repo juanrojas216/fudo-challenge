@@ -13,7 +13,7 @@ class DatabaseConfigurationTest < DatabaseTest
 
   def test_job_cannot_reference_a_missing_product
     assert_raises(Sequel::ForeignKeyConstraintViolation) do
-      DB[:jobs].insert(id: "job", product_name: "Coffee", run_at: Time.now, product_id: 999)
+      DB[:jobs].insert(id: "job", user_id: create_user.id, product_name: "Coffee", run_at: Time.now, product_id: 999)
     end
   end
 end

@@ -16,6 +16,32 @@ tags:
   - name: Files
 
 paths:
+  /register:
+    post:
+      operationId: register
+      summary: Create a user
+      tags: [Authentication]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewUser"
+      responses:
+        "201":
+          description: The user was created and can log in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
   /login:
     post:
       operationId: login
@@ -127,6 +153,7 @@ paths:
     get:
       operationId: getJob
       summary: Get the status of a product creation
+      description: Only the user who requested the creation can see the job.
       tags: [Jobs]
       parameters:
         - name: id
@@ -193,6 +220,32 @@ components:
       bearerFormat: JWT
 
   schemas:
+    NewUser:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          pattern: "^[a-zA-Z0-9_]{3,30}$"
+          description: Case-insensitive, stored in lowercase
+          examples: [juan]
+        password:
+          type: string
+          format: password
+          minLength: 8
+          description: At most 72 bytes in UTF-8
+
+    User:
+      type: object
+      required: [id, username]
+      properties:
+        id:
+          type: integer
+          examples: [1]
+        username:
+          type: string
+          examples: [juan]
+
     Credentials:
       type: object
       required: [username, password]
@@ -268,6 +321,7 @@ components:
                 - unauthorized
                 - not_found
                 - method_not_allowed
+                - conflict
                 - validation_error
                 - internal_error
             message:
@@ -293,6 +347,12 @@ components:
             $ref: "#/components/schemas/Error"
     NotFound:
       description: The resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: The username is already taken
       content:
         application/json:
           schema:

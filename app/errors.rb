@@ -32,6 +32,11 @@ module Errors
     def headers = { "allow" => @allowed_methods.join(", ") }
   end
 
+  class Conflict < Base
+    def status = 409
+    def code = "conflict"
+  end
+
   class Validation < Base
     def status = 422
     def code = "validation_error"

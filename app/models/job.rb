@@ -3,6 +3,7 @@
 require "securerandom"
 require_relative "../../config/database"
 require_relative "product"
+require_relative "user"
 
 class Job < Sequel::Model
   DELAY = 5
@@ -15,8 +16,8 @@ class Job < Sequel::Model
     end
   end
 
-  def self.schedule(product_name)
-    create(id: SecureRandom.uuid, product_name:, run_at: Time.now + DELAY)
+  def self.schedule(product_name, user_id:)
+    create(id: SecureRandom.uuid, user_id:, product_name:, run_at: Time.now + DELAY)
   end
 
   def status

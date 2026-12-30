@@ -15,13 +15,14 @@ class AccessToken
     @clock = clock
   end
 
-  def issue(username)
-    JWT.encode({ sub: username, exp: @clock.now.to_i + LIFETIME }, @secret, ALGORITHM)
+  def issue(user_id)
+    JWT.encode({ sub: user_id.to_s, exp: @clock.now.to_i + LIFETIME }, @secret, ALGORITHM)
   end
 
   def verify!(token)
-    JWT.decode(token, @secret, true, algorithm: ALGORITHM, required_claims: %w[sub exp])
-  rescue JWT::DecodeError
+    payload, = JWT.decode(token, @secret, true, algorithm: ALGORITHM, required_claims: %w[sub exp])
+    Integer(payload["sub"])
+  rescue JWT::DecodeError, ArgumentError, TypeError
     raise Errors::Unauthorized, "Missing or invalid access token"
   end
 end

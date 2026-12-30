@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 class Authentication
-  PUBLIC_PATH = "/login"
+  PUBLIC_PATHS = ["/login", "/register"].freeze
+  USER_ID = "app.user_id"
 
   def initialize(app, access_token)
     @app = app
@@ -9,7 +10,7 @@ class Authentication
   end
 
   def call(env)
-    @access_token.verify!(bearer_token(env)) unless env["PATH_INFO"] == PUBLIC_PATH
+    env[USER_ID] = @access_token.verify!(bearer_token(env)) unless PUBLIC_PATHS.include?(env["PATH_INFO"])
 
     @app.call(env)
   end

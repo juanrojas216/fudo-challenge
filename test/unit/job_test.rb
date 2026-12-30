@@ -5,6 +5,11 @@ require_relative "../test_helper"
 class JobTest < DatabaseTest
   NOW = Time.utc(2026, 1, 1, 12, 0, 0)
 
+  def setup
+    super
+    @user = create_user
+  end
+
   def test_is_pending_until_it_has_a_product
     job = create_job
     assert_equal "pending", job.status
@@ -30,6 +35,6 @@ class JobTest < DatabaseTest
   private
 
   def create_job(**attributes)
-    Job.create(id: SecureRandom.uuid, product_name: "Coffee", run_at: NOW, **attributes)
+    Job.create(id: SecureRandom.uuid, user_id: @user.id, product_name: "Coffee", run_at: NOW, **attributes)
   end
 end

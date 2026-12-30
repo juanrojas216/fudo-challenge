@@ -3,10 +3,12 @@
 require "json"
 require "sinatra/base"
 require_relative "errors"
+require_relative "middleware/authentication"
 require_relative "middleware/json_body"
 require_relative "models/job"
 require_relative "models/product"
 require_relative "services/access_token"
+require_relative "services/accounts"
 
 class Api < Sinatra::Base
   MAX_NAME_LENGTH = 255
@@ -19,30 +21,37 @@ class Api < Sinatra::Base
     set :default_content_type, "application/json"
   end
 
-  def initialize(app = nil, credentials:, access_token:)
+  def initialize(app = nil, access_token:)
     super(app)
-    @credentials = credentials
     @access_token = access_token
   end
 
+  post "/register" do
+    user = Accounts.register(*required_strings("username", "password"))
+
+    status 201
+    JSON.generate(id: user.id, username: user.username)
+  end
+
   post "/login" do
-    username, password = required_strings("username", "password")
-    @credentials.verify!(username, password)
+    user = Accounts.authenticate!(*required_strings("username", "password"))
 
     cache_control :no_store
     JSON.generate(
-      access_token: @access_token.issue(username),
+      access_token: @access_token.issue(user.id),
       token_type: "Bearer",
       expires_in: AccessToken::LIFETIME
     )
   end
 
   post "/products" do
-    job = Job.schedule(product_name)
+    job = Job.schedule(product_name, user_id: current_user_id)
 
     status 202
     headers "location" => "/jobs/#{job.id}"
     job_json(job)
+  rescue Sequel::ForeignKeyConstraintViolation
+    raise Errors::Unauthorized, "The user no longer exists"
   end
 
   get "/products" do
@@ -54,7 +63,7 @@ class Api < Sinatra::Base
   end
 
   get "/jobs/:id" do
-    job_json(find!(Job))
+    job_json(find!(Job, user_id: current_user_id))
   end
 
   not_found do
@@ -67,8 +76,10 @@ class Api < Sinatra::Base
 
   private
 
-  def find!(model)
-    record = model.first(id: params["id"]) if storable?(params["id"])
+  def current_user_id = env[Authentication::USER_ID]
+
+  def find!(model, **conditions)
+    record = model.first(id: params["id"], **conditions) if storable?(params["id"])
     record || raise(Errors::NotFound, "#{model} not found")
   end
 

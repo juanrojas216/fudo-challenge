@@ -4,7 +4,7 @@ require_relative "../test_helper"
 
 class AuthenticationTest < IntegrationTest
   SECRET = ENV.fetch("JWT_SECRET")
-  CLAIMS = { sub: "admin", exp: Time.now.to_i + 60 }.freeze
+  CLAIMS = { sub: "1", exp: Time.now.to_i + 60 }.freeze
 
   def test_requests_without_a_token_are_rejected
     get "/unknown"
@@ -13,8 +13,8 @@ class AuthenticationTest < IntegrationTest
     assert_equal "Bearer", last_response["www-authenticate"]
   end
 
-  def test_only_the_exact_login_path_is_public
-    ["/login/", "//login", "/LOGIN", "/%6Cogin", "/login%2F", "/login/../unknown"].each do |path|
+  def test_only_exact_public_paths_skip_authentication
+    ["/login/", "//login", "/LOGIN", "/%6Cogin", "/login%2F", "/login/../unknown", "/register/"].each do |path|
       get path
 
       assert_error 401, "unauthorized"

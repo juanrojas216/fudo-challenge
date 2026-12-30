@@ -6,11 +6,10 @@ require "tmpdir"
 database_dir = Dir.mktmpdir
 
 ENV["APP_ENV"] = "test"
-ENV["API_USERNAME"] = "admin"
-ENV["API_PASSWORD"] = "correct-password"
 ENV["JWT_SECRET"] = "test-secret-" * 6
 ENV["DATABASE_URL"] = "sqlite://#{database_dir}/test.sqlite3"
 
+require "bcrypt"
 require "json"
 require "logger"
 require "minitest/autorun"
@@ -18,11 +17,14 @@ require "rack/builder"
 require "rack/test"
 require_relative "../config/database"
 
+BCrypt::Engine.cost = BCrypt::Engine::MIN_COST
+
 Sequel.extension :migration
 Sequel::Migrator.run(DB, File.expand_path("../db/migrations", __dir__))
 
 require_relative "../app/models/job"
 require_relative "../app/models/product"
+require_relative "../app/services/accounts"
 require_relative "../app/worker"
 
 Minitest.after_run do
@@ -34,6 +36,11 @@ class DatabaseTest < Minitest::Test
   def setup
     Job.dataset.delete
     Product.dataset.delete
+    User.dataset.delete
+  end
+
+  def create_user(username = "juan", password: "correct-password")
+    Accounts.register(username, password)
   end
 end
 
@@ -50,8 +57,8 @@ class IntegrationTest < DatabaseTest
     post path, JSON.generate(body), "CONTENT_TYPE" => "application/json"
   end
 
-  def authenticate
-    header "Authorization", "Bearer #{AccessToken.new(secret: ENV.fetch('JWT_SECRET')).issue('admin')}"
+  def authenticate(user = create_user)
+    header "Authorization", "Bearer #{AccessToken.new(secret: ENV.fetch('JWT_SECRET')).issue(user.id)}"
   end
 
   def assert_error(status, code)
