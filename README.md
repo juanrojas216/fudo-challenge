@@ -2,13 +2,13 @@
 
 [![CI](https://github.com/juanrojas216/fudo-challenge/actions/workflows/ci.yml/badge.svg)](https://github.com/juanrojas216/fudo-challenge/actions/workflows/ci.yml)
 
-JSON API built on Rack with asynchronous product creation.
+API JSON sobre Rack, con creación asíncrona de productos.
 
 Ruby · Sinatra · Puma · SQLite · Sequel
 
-## Getting started
+## Cómo levantarlo
 
-You only need Docker. Clone the repository and create the configuration:
+Solo hace falta Docker. Cloná el repositorio y creá la configuración:
 
 ```sh
 git clone https://github.com/juanrojas216/fudo-challenge.git
@@ -19,15 +19,15 @@ JWT_SECRET=$(openssl rand -hex 32)
 EOF
 ```
 
-Start the API at `http://localhost:9292`:
+Levantá la API en `http://localhost:9292`:
 
 ```sh
 docker compose up --build
 ```
 
-## Usage
+## Uso
 
-In another terminal, register, log in and request a product (requires [jq](https://jqlang.org)):
+En otra terminal, registrate, iniciá sesión y pedí un producto (requiere [jq](https://jqlang.org)):
 
 ```sh
 curl localhost:9292/register \
@@ -44,67 +44,67 @@ curl -i localhost:9292/products \
   -d '{"name": "Coffee"}'
 ```
 
-The response is `202 Accepted`, with the path of a job in the `Location` header. About five seconds later the job is `completed` and the product is available:
+La respuesta es `202 Accepted`, con la ruta de un job en el header `Location`. Unos cinco segundos después, el job pasa a `completed` y el producto está disponible:
 
 ```sh
 curl localhost:9292/products -H "Authorization: Bearer $TOKEN"
 ```
 
-| Endpoint | Description | Token |
+| Endpoint | Descripción | Token |
 |---|---|---|
-| `POST /register` | Create a user | No |
-| `POST /login` | Get an access token, valid for one hour | No |
-| `POST /products` | Request the creation of a product | Yes |
-| `GET /products` | List products | Yes |
-| `GET /products/:id` | Get a product | Yes |
-| `GET /jobs/:id` | Get the status of a creation you requested | Yes |
-| `GET /openapi.yaml` | API specification, never cached | No |
-| `GET /AUTHORS` | Author, cached for 24 hours | No |
+| `POST /register` | Crear un usuario | No |
+| `POST /login` | Obtener un token, válido por una hora | No |
+| `POST /products` | Pedir la creación de un producto | Sí |
+| `GET /products` | Listar los productos | Sí |
+| `GET /products/:id` | Ver un producto | Sí |
+| `GET /jobs/:id` | Ver el estado de una creación propia | Sí |
+| `GET /openapi.yaml` | Especificación de la API, nunca se cachea | No |
+| `GET /AUTHORS` | Autor, se cachea por 24 horas | No |
 
-See [`public/openapi.yaml`](public/openapi.yaml) for the full specification.
+La especificación completa está en [`public/openapi.yaml`](public/openapi.yaml).
 
-## How it works
+## Cómo funciona
 
-Requests go through a stack of Rack middlewares, defined in [`config.ru`](config.ru), before reaching the Sinatra routes:
+Cada request pasa por una pila de middlewares de Rack, definida en [`config.ru`](config.ru), antes de llegar a las rutas de Sinatra:
 
 ```
 CommonLogger → Deflater → ErrorHandler → Static → Authentication → JsonBody → Api
 ```
 
-`POST /products` stores a job that is due in five seconds. A background thread looks for due jobs every half second, and creates each product and completes its job in a single transaction. Jobs live in SQLite, so pending ones survive a restart.
+`POST /products` guarda un job que vence en cinco segundos. Un thread en segundo plano busca jobs vencidos cada medio segundo y, en una sola transacción, crea el producto y completa el job. Los jobs se guardan en SQLite, así que los pendientes sobreviven a un reinicio.
 
-Passwords are hashed with bcrypt. Products are shared by all users, but only the user who requested a product can see its job.
+Las contraseñas se hashean con bcrypt. Los productos son compartidos entre todos los usuarios, pero solo quien pidió un producto puede ver su job.
 
-See [`DECISIONS.md`](DECISIONS.md) for the reasons behind the design, a framework comparison and a scaling plan (in Spanish).
+En [`DECISIONS.md`](DECISIONS.md) están los motivos del diseño, una comparación de frameworks y un plan de escala.
 
-## Development
+## Desarrollo
 
-Run the tests and RuboCop:
+Correr los tests y RuboCop:
 
 ```sh
 docker compose --profile test run --rm --build test
 ```
 
-Run them automatically before each commit:
+Correrlos automáticamente antes de cada commit:
 
 ```sh
 git config core.hooksPath .githooks
 ```
 
-To work without Docker, install the Ruby version in `.ruby-version` and run:
+Para correrlos sin Docker, instalá la versión de Ruby que indica `.ruby-version` y ejecutá:
 
 ```sh
 bundle install
 bundle exec rake
 ```
 
-## Known limitations
+## Limitaciones conocidas
 
-- **Single process:** the worker runs inside the web process. Scaling out would require a separate worker and a client-server database.
-- **Retries:** a failing job is retried on every cycle, without a limit or backoff.
-- **Tokens:** they cannot be revoked before they expire.
-- **Out of scope:** pagination, rate limiting, roles, password recovery and metrics.
+- **Un solo proceso:** el worker corre dentro del proceso web. Para usar varias instancias harían falta un worker aparte y una base de datos cliente-servidor.
+- **Reintentos:** un job que falla se reintenta en cada vuelta, sin límite ni espera creciente.
+- **Tokens:** no se pueden revocar antes de que venzan.
+- **Fuera de alcance:** paginación, rate limiting, roles, recuperación de contraseña y métricas.
 
-## Use of AI
+## Uso de IA
 
-This project was built with Claude Code, which wrote most of the code and tests under my direction. I made the design decisions, and reviewed each stage before moving on to the next one.
+Este proyecto se hizo con Claude Code, que escribió la mayor parte del código y los tests bajo mi dirección. Yo tomé las decisiones de diseño y revisé cada etapa antes de pasar a la siguiente.
