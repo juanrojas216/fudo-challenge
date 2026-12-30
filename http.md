@@ -1,0 +1,1 @@
+HTTP es un protocolo de aplicación cliente-servidor, donde el cliente envía un request y el servidor devuelve una response. Cada request es independiente del resto, siendo stateless. Usa métodos como GET o POST para indicar la acción, status codes para el resultado y headers para metadatos. HTTPS le agrega cifrado con TLS.

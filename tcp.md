@@ -1,0 +1,1 @@
+TCP es un protocolo de transporte orientado a la conexión. Antes de enviar datos, establece la conexión con un handshake de tres pasos. Se encarga de enumerar los bytes, confirmar su recepción con ACK y retransmitir lo perdido, para una entrega confiable y ordenada. Esto lleva a que sea más lento que UDP.
